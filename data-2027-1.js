@@ -1,10 +1,10 @@
 // Dataset oficial verificado (3 pasadas por coordenadas vectoriales, grilla y auditoría visual)
-// Fuente: MECA-BTA.pdf — Horarios 2027-1 Ingeniería Mecatrónica
+// Fuente: MECA-BTA.pdf — Horarios 2027-1
 window.DEFAULT_SCHEDULE_DATASET = {
     "id":  "2027-1-meca-bta",
-    "label":  "2027-1 • Ingeniería Mecatrónica (MECA-BTA.pdf)",
+    "label":  "2027-1 • Catálogo Base (MECA-BTA.pdf)",
     "periodo":  "2027-1",
-    "programa":  "Ingeniería Mecatrónica",
+    "programa":  "Horario",
     "sourceFile":  "MECA-BTA.pdf",
     "pdfCreatedAt":  "2026-12-03",
     "pageCount":  6,

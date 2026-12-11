@@ -1163,7 +1163,7 @@
   async function handlePdfUpload(file) {
     if (!file) return;
     const periodo = document.getElementById("inputPeriodoPdf").value.trim();
-    const programa = document.getElementById("inputProgramaPdf").value.trim() || "Ingeniería Mecatrónica";
+    const programa = document.getElementById("inputProgramaPdf").value.trim() || "Horario";
     const dropzone = document.getElementById("pdfDropzone");
     const origHtml = dropzone.innerHTML;
     dropzone.innerHTML = `<h4>⏳ Analizando y validando coordenadas de "${escapeHtml(file.name)}"...</h4><p>Extrayendo páginas, columnas, horarios y modalidades...</p>`;

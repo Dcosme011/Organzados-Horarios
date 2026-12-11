@@ -867,7 +867,7 @@
       id: `custom-${Date.now()}`,
       label,
       periodo: meta.periodo || "Personalizado",
-      programa: meta.programa || "Ingeniería Mecatrónica",
+      programa: meta.programa || "Horario",
       sourceFile: meta.fileName || "Horario.pdf",
       pdfCreatedAt: new Date().toISOString().slice(0, 10),
       pageCount: meta.pageCount || pageNumbers.length,
@@ -908,7 +908,7 @@
     return buildDatasetFromPositionedItems(extracted.items, {
       fileName: options.fileName || "Horario.pdf",
       periodo: options.periodo || "",
-      programa: options.programa || "Ingeniería Mecatrónica",
+      programa: options.programa || "Horario",
       pageCount: extracted.pageCount,
       engine: extracted.engine
     });

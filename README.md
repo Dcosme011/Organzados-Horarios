@@ -1,6 +1,6 @@
-# Organizador de Horarios — Ingeniería Mecatrónica
+# Organizador de Horarios
 
-Aplicación web 100% estática (sin servidor, sin cuentas) para armar el horario de inscripción a partir del PDF oficial de horarios disponibles.
+Aplicación web 100% estática (sin servidor, sin cuentas) para organizar horarios de inscripción a partir del PDF oficial de horarios disponibles.
 
 ## Funciones
 - Catálogo 2027-1 pre-cargado y verificado (162 grupos, 81 asignaturas).
@@ -8,7 +8,7 @@ Aplicación web 100% estática (sin servidor, sin cuentas) para armar el horario
 - Previsualización al pasar el mouse, cambio de grupo en 1 clic y horas personales bloqueadas.
 - ✨ Auto-Organizador: genera combinaciones sin cruces según tus preferencias.
 - Planes A, B y C.
-- 📄 Carga de nuevos PDF (mismo formato institucional) para futuros semestres.
+- 📄 Carga de nuevos PDF (mismo formato institucional) para cualquier carrera o futuros semestres.
 
 ## Cómo guardar tu progreso
 La web no tiene usuarios. Todo se guarda en un archivo `.json`:
