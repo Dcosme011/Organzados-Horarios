@@ -1,0 +1,9 @@
+# PDF institucional original (los datos ya están en data-2027-1.js)
+*.pdf
+# Archivos personales de horario exportados
+*.json
+.DS_Store
+Thumbs.db
+
+# Copias locales de prueba
+Nueva carpeta/

@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Planificador de Horarios — Ingeniería Mecatrónica (2027-1)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <!-- PDF.js opcional vía CDN (si no hay internet, pdf-parser.js usa automáticamente el motor nativo offline) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer
+    onload="if(window.pdfjsLib){window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';}">
+  </script>
+</head>
+<body>
+  <!-- BARRA SUPERIOR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">IM</div>
+      <div class="brand-text">
+        <h1>
+          Organizador de Horarios Mecatrónica
+          <span id="activeDatasetBadge" class="dataset-pill">2027-1</span>
+        </h1>
+        <p id="activeDatasetSub" class="brand-sub">
+          162 grupos verificados • Validación de cruces, materias, días y modalidades
+        </p>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <div class="plan-switcher" role="tablist" aria-label="Planes de horario">
+        <button class="plan-tab active" data-plan="A" type="button">Plan A</button>
+        <button class="plan-tab" data-plan="B" type="button">Plan B</button>
+        <button class="plan-tab" data-plan="C" type="button">Plan C</button>
+      </div>
+
+      <button id="btnOpenAutoGen" class="btn btn-accent" type="button" title="Generar combinaciones automáticas sin cruces">
+        ✨ Auto-Organizar
+      </button>
+      <button id="btnOpenPdfModal" class="btn" type="button" title="Cargar nuevo PDF de materias para futuros semestres o auditar datos">
+        📄 Cargar PDF
+      </button>
+      <label class="btn" style="cursor:pointer;" title="Importar tu archivo .json guardado (restaura catálogo de materias, Planes A/B/C y horas bloqueadas)">
+        📂 Cargar JSON
+        <input id="inputTopImportJson" type="file" accept=".json,application/json" style="display:none;" />
+      </label>
+      <button id="btnTopExportJson" class="btn btn-primary" type="button" title="Descargar todo en un archivo .json (catálogo de materias asignables + Planes A, B y C + horas bloqueadas)">
+        💾 Guardar JSON
+        <span id="unsavedDot" class="unsaved-dot" title="Tienes cambios sin descargar en archivo JSON"></span>
+      </button>
+      <button id="btnCopyCodes" class="btn" type="button" title="Copiar códigos Nº Clase para inscripción">
+        📋 Copiar Nº Clase
+      </button>
+      <button id="btnPrint" class="btn" type="button" title="Imprimir o guardar horario en PDF">
+        🖨️
+      </button>
+      <button id="btnThemeToggle" class="btn" type="button" title="Cambiar tema claro / oscuro">
+        🌙
+      </button>
+    </div>
+  </header>
+
+  <!-- ÁREA DE TRABAJO -->
+  <div class="workspace">
+    <!-- PANEL IZQUIERDO: CATÁLOGO DE ASIGNATURAS Y GRUPOS -->
+    <aside class="catalog-panel">
+      <div class="catalog-filters">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="Buscar materia o Nº Clase (ej. Calculo, 1604, Robotica)..."
+            autocomplete="off"
+          />
+          <button id="btnClearSearch" class="search-clear" type="button" title="Limpiar búsqueda">✕</button>
+        </div>
+
+        <div class="filter-row">
+          <select id="filterSemestre" class="filter-select" aria-label="Filtrar por semestre o categoría">
+            <option value="ALL">Todos los semestres / electivas</option>
+          </select>
+          <select id="filterModalidad" class="filter-select" aria-label="Filtrar por modalidad">
+            <option value="ALL">Todas las modalidades</option>
+          </select>
+        </div>
+
+        <div class="day-filter-bar" id="dayFilterBar" title="Filtrar grupos que tengan clase en los días seleccionados">
+          <span style="font-size:11px;color:var(--text-muted);font-weight:600;margin-right:2px;">Días:</span>
+          <button type="button" class="day-chip" data-day="Lun">Lun</button>
+          <button type="button" class="day-chip" data-day="Mar">Mar</button>
+          <button type="button" class="day-chip" data-day="Mie">Mié</button>
+          <button type="button" class="day-chip" data-day="Jue">Jue</button>
+          <button type="button" class="day-chip" data-day="Vie">Vie</button>
+          <button type="button" class="day-chip" data-day="Sab">Sáb</button>
+          <button type="button" class="day-chip" data-day="Dom">Dom</button>
+        </div>
+
+        <div class="filter-toggles">
+          <label class="toggle-label" title="Oculta grupos que se crucen con tus materias ya inscritas o bloques ocupados">
+            <input type="checkbox" id="chkOnlyCompatible" />
+            <span>Solo sin cruce</span>
+          </label>
+          <label class="toggle-label" title="Muestra únicamente las materias que ya agregaste al plan actual">
+            <input type="checkbox" id="chkOnlyEnrolled" />
+            <span>Solo inscritas</span>
+          </label>
+          <button id="btnResetFilters" class="btn btn-sm" type="button">Limpiar filtros</button>
+        </div>
+      </div>
+
+      <div class="catalog-stats-bar">
+        <span id="catalogCountLabel">Mostrando 81 materias (162 grupos)</span>
+        <button id="btnToggleExpandAll" class="btn btn-sm" type="button" style="padding:2px 7px;">Expandir todo</button>
+      </div>
+
+      <div id="catalogList" class="catalog-list"></div>
+    </aside>
+
+    <!-- PANEL PRINCIPAL: MÉTRICAS, ALERTAS, CALENDARIO Y TABLA DE MATRÍCULA -->
+    <main class="main-panel">
+      <!-- TARJETAS DE RESUMEN Y VALIDACIÓN -->
+      <section class="metrics-strip">
+        <div id="metricStatusCard" class="metric-card status-ok">
+          <span class="metric-label">Estado del Horario</span>
+          <span id="metricStatusValue" class="metric-value">Sin cruces ✓</span>
+          <span id="metricStatusSub" class="metric-sub">Listo para organizar tu matrícula</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Materias Inscritas</span>
+          <span id="metricSubjectsValue" class="metric-value">0</span>
+          <span id="metricSubjectsSub" class="metric-sub">0 horas semanales en total</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Balance de Modalidad</span>
+          <span id="metricModalityValue" class="metric-value">0h Pres.</span>
+          <span id="metricModalitySub" class="metric-sub">0h Virtual / Mixta / Mediada</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Días en Campus y Huecos</span>
+          <span id="metricCampusDaysValue" class="metric-value">0 días</span>
+          <span id="metricGapsSub" class="metric-sub">0h en huecos entre clases</span>
+        </div>
+      </section>
+
+      <!-- BANNERS DE VALIDACIÓN (CRUCES, TRASLADOS PRESENCIAL<->VIRTUAL, MADRUGADA) -->
+      <section id="validationBanners" class="validation-banners"></section>
+
+      <!-- CALENDARIO SEMANAL -->
+      <section class="calendar-card">
+        <div class="calendar-toolbar">
+          <div class="calendar-toolbar-left">
+            <h2>Calendario Semanal (<span id="currentPlanLabel">Plan A</span>)</h2>
+            <div class="legend-list">
+              <span class="legend-item"><span class="legend-dot" style="background:#3b82f6"></span>Presencial</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#10b981"></span>Virtual</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#8b5cf6"></span>Mixta</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#06b6d4"></span>Mediada</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#f43f5e"></span>Modular</span>
+            </div>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <label class="toggle-label" style="font-size:12px;" title="Por defecto se bloquean cruces de horario. Actívalo solo si deseas superponer dos materias temporalmente en borrador.">
+              <input type="checkbox" id="chkAllowConflicts" />
+              <span>Permitir superponer cruces (borrador)</span>
+            </label>
+            <button id="btnCompactToggle" class="btn btn-sm" type="button" title="Alternar altura del calendario para ver todo el día de un vistazo o con filas amplias">
+              ↕️ Vista Compacta
+            </button>
+            <button id="btnClearBlocked" class="btn btn-sm" type="button" style="display:none;">
+              Quitar horas bloqueadas
+            </button>
+            <button id="btnClearPlan" class="btn btn-sm btn-danger-ghost" type="button">
+              🗑️ Vaciar Plan
+            </button>
+          </div>
+        </div>
+
+        <div class="calendar-scroll">
+          <div class="calendar-minwidth">
+            <!-- CABECERA DE DÍAS -->
+            <div id="calendarHeader" class="calendar-header"></div>
+
+            <!-- FRANJA ESPECIAL MADRUGADA / ASINCRÓNICA (01:00 - 06:00, ej. Dom 01..03 Virtual/Mixta) -->
+            <div id="earlyMorningStrip" class="early-strip hidden"></div>
+
+            <!-- CUERPO HORARIO (06:00 - 23:00, clic en celda vacía para bloquear hora personal) -->
+            <div id="calendarBody" class="calendar-body"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TABLA DE CLASES SELECCIONADAS PARA INSCRIPCIÓN -->
+      <section class="enrolled-card">
+        <div class="enrolled-header">
+          <div>
+            <h3>Resumen de Matrícula — Códigos Nº Clase Seleccionados</h3>
+            <span style="font-size:12px;color:var(--text-muted);">
+              Haz clic en cualquier celda vacía del calendario para bloquear horas de trabajo/transporte.
+            </span>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="btnExportPlanJson" class="btn btn-sm btn-primary" type="button" title="Descarga tus materias disponibles + Planes A, B y C en un solo archivo .json">
+              💾 Descargar Todo (.json)
+            </button>
+            <label class="btn btn-sm" style="cursor:pointer;" title="Restaura tus materias disponibles y Planes A, B y C desde tu archivo .json">
+              📂 Importar (.json)
+              <input id="inputImportJson" type="file" accept=".json,application/json" style="display:none;" />
+            </label>
+            <button id="btnResetSession" class="btn btn-sm btn-danger-ghost" type="button" title="Limpia la sesión actual del navegador (útil en computadores compartidos tras descargar tu JSON)">
+              🧹 Cerrar / Limpiar Sesión
+            </button>
+          </div>
+        </div>
+
+        <div class="enrolled-table-wrap">
+          <table class="enrolled-table">
+            <thead>
+              <tr>
+                <th>Nº Clase</th>
+                <th>Semestre / Categoría</th>
+                <th>Nombre Asignatura</th>
+                <th>Horario Asignado</th>
+                <th>Horas</th>
+                <th>Modalidad</th>
+                <th>Estado</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="enrolledTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL 1: CARGAR NUEVO PDF (FUTUROS SEMESTRES) Y AUDITORÍA DE DATOS -->
+  <div id="pdfModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pdfModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="pdfModalTitle">📄 Cargar PDF de Horarios (Futuros Semestres) y Auditoría</h2>
+        <button class="modal-close" data-close="pdfModal" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="inputPeriodoPdf">Nombre del Semestre / Periodo (opcional)</label>
+            <input id="inputPeriodoPdf" type="text" placeholder="Ej. 2027-2, 2028-1..." />
+          </div>
+          <div class="form-field">
+            <label for="inputProgramaPdf">Programa Académico</label>
+            <input id="inputProgramaPdf" type="text" value="Ingeniería Mecatrónica" />
+          </div>
+        </div>
+
+        <div id="pdfDropzone" class="dropzone">
+          <h4>Arrastra aquí el nuevo archivo PDF de horarios o haz clic para seleccionarlo</h4>
+          <p>
+            Compatible con el formato institucional (Semestre, Nombre Asignatura, Nº Clase, Lun..Dom, Equiv, Modalidad).
+            Extrae por coordenadas X/Y reales para evitar desplazamientos en celdas vacías.
+          </p>
+          <input id="inputPdfFile" type="file" accept="application/pdf,.pdf" style="display:none;" />
+        </div>
+
+        <div>
+          <h3 style="margin:0 0 8px;font-size:13.5px;">Semestres / PDFs Disponibles en este Navegador</h3>
+          <div id="savedDatasetsList" class="dataset-list"></div>
+        </div>
+
+        <div id="auditSummaryBox" style="border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--bg-subtle);">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: AUTO-ORGANIZADOR DE HORARIOS SIN CRUCES -->
+  <div id="autoGenModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="autoGenTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="autoGenTitle">✨ Asistente Auto-Organizador (Combinaciones 100% Sin Cruces)</h2>
+        <button class="modal-close" data-close="autoGenModal" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="autoGenSemQuick">Agregar rápido todas las materias de un semestre</label>
+            <div style="display:flex;gap:6px;">
+              <select id="autoGenSemQuick" style="flex:1;"></select>
+              <button id="btnAutoGenAddSem" class="btn btn-sm btn-accent" type="button">+ Marcar semestre</button>
+              <button id="btnAutoGenClearSel" class="btn btn-sm" type="button">Limpiar</button>
+            </div>
+          </div>
+          <div class="form-field">
+            <label for="autoGenPref">Prioridad para ordenar las mejores opciones</label>
+            <select id="autoGenPref">
+              <option value="compact">Menos huecos muertos y menos días presenciales</option>
+              <option value="min_campus">Mínimo número de días presenciales en la U</option>
+              <option value="no_saturday">Evitar Sábados y Domingos presenciales</option>
+              <option value="morning">Preferir jornada Mañana / Tarde (antes de 18:00)</option>
+              <option value="evening">Preferir jornada Noche (después de 18:00) y Sábados</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="autogen-layout">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <strong style="font-size:12.5px;">1. Marca las materias que deseas inscribir (<span id="autoGenSelectedCount">0</span>)</strong>
+              <input id="autoGenFilterInput" type="text" placeholder="Filtrar lista..." style="padding:3px 8px;border:1px solid var(--border);border-radius:5px;font-size:12px;width:140px;" />
+            </div>
+            <div id="autoGenSubjectsList" class="autogen-subjects"></div>
+          </div>
+
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <strong style="font-size:12.5px;">2. Horarios válidos encontrados</strong>
+              <button id="btnRunAutoGen" class="btn btn-sm btn-primary" type="button">Calcular combinaciones</button>
+            </div>
+            <div id="autoGenResults" class="autogen-results">
+              <div class="empty-state">
+                Selecciona tus materias a la izquierda y pulsa <b>Calcular combinaciones</b>.
+                Se respetarán también tus horas personales bloqueadas en el calendario.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OVERLAY DRAG & DROP GLOBAL (.JSON o .PDF) -->
+  <div id="windowDropOverlay" class="window-drop-overlay">
+    <div class="window-drop-card">
+      📂 Suelta tu archivo <b>.JSON</b> (para restaurar tus materias y Planes A/B/C) o un <b>.PDF</b> de horarios
+    </div>
+  </div>
+
+  <!-- CONTENEDOR DE NOTIFICACIONES -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- SCRIPTS LOCALES -->
+  <script src="data-2027-1.js"></script>
+  <script src="pdf-parser.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
