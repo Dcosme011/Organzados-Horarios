@@ -1639,16 +1639,32 @@ select {
   }
 }
 
-/* PRINT STYLES */
+/* PRINT STYLES — HORIZONTAL (LANDSCAPE) POR DEFECTO */
+@page {
+  size: landscape;
+  margin: 8mm;
+}
+
 @media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
   .topbar-controls,
   .catalog-panel,
   .calendar-toolbar .btn,
+  .calendar-toolbar .toggle-label,
   .block-remove,
   .enrolled-header .btn,
+  .enrolled-header label.btn,
   .toast-container,
+  .window-drop-overlay,
   .modal-backdrop {
     display: none !important;
+  }
+  .topbar {
+    padding: 4px 0 8px;
+    box-shadow: none;
   }
   .workspace {
     display: block;
@@ -1656,15 +1672,27 @@ select {
     overflow: visible;
   }
   .main-panel {
-    padding: 0;
-    overflow: visible;
+    padding: 6px 0 0;
+    height: auto !important;
+    overflow: visible !important;
   }
   body {
+    --hour-height: 28px !important;
     height: auto !important;
     overflow: visible !important;
     display: block !important;
     background: #fff;
     color: #000;
+  }
+  .calendar-minwidth {
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+  .cal-block {
+    padding: 2px 5px;
+  }
+  .cal-block .block-title {
+    font-size: 10px;
   }
   .calendar-card,
   .enrolled-card,

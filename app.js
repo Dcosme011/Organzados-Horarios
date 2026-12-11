@@ -202,7 +202,7 @@
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch (_e) {
-      showToast("Advertencia: almacenamiento local lleno; descarga tu archivo JSON para guardar todo.", "error");
+      showToast("Advertencia: memoria local llena; usa 'Descargar sesión' para guardar tus horarios.", "error");
     }
   }
 
@@ -979,7 +979,7 @@
       }
 
       computeSideBySideColumns(dayBlocks);
-      const hourHeight = getHourHeight();
+    const hourHeight = window.matchMedia && window.matchMedia("print").matches ? 28 : getHourHeight();
 
       let blocksHtml = dayBlocks
         .map((b) => {
@@ -1146,8 +1146,8 @@
 
     document.getElementById("auditSummaryBox").innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-        <strong style="font-size:13.5px;">🔍 Auditoría Verificada del Dataset Activo: ${escapeHtml(ds.sourceFile)}</strong>
-        <span style="font-size:11.5px;color:var(--text-muted);">${ds.pageCount} páginas procesadas por coordenadas X/Y</span>
+        <strong style="font-size:13.5px;">✅ Resumen de Materias Activas: ${escapeHtml(ds.sourceFile)}</strong>
+        <span style="font-size:11.5px;color:var(--text-muted);">${ds.pageCount} páginas verificadas</span>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
         <span class="sem-tag">Total grupos: ${ds.audit.totalClasses}</span>
@@ -1155,8 +1155,25 @@
         <span class="sem-tag">Nombres únicos: ${ds.audit.uniqueSubjectNames}</span>
         ${modSummary}
       </div>
-      <div style="font-size:12px;font-weight:700;margin-top:6px;">Observaciones de validación detectadas automáticamente en el PDF:</div>
+      <div style="font-size:12px;font-weight:700;margin-top:6px;">Notas detectadas automáticamente en la oferta:</div>
       ${anomaliesHtml}
+    `;
+  }
+
+  function showPdfFormatValidationBanner(isOk, title, detailHtml) {
+    const box = document.getElementById("pdfFormatValidationBox");
+    if (!box) return;
+    box.style.display = "block";
+    box.className = `v-banner ${isOk ? "info" : "error"}`;
+    box.style.borderColor = isOk ? "var(--success-border)" : "var(--danger-border)";
+    box.style.background = isOk ? "var(--success-soft)" : "var(--danger-soft)";
+    box.style.color = isOk ? "var(--success)" : "var(--danger)";
+    box.innerHTML = `
+      <span>${isOk ? "✅" : "⛔"}</span>
+      <div>
+        <strong>${escapeHtml(title)}</strong>
+        <div style="margin-top:3px;font-size:12px;color:var(--text-main);">${detailHtml}</div>
+      </div>
     `;
   }
 
@@ -1166,7 +1183,7 @@
     const programa = document.getElementById("inputProgramaPdf").value.trim() || "Horario";
     const dropzone = document.getElementById("pdfDropzone");
     const origHtml = dropzone.innerHTML;
-    dropzone.innerHTML = `<h4>⏳ Analizando y validando coordenadas de "${escapeHtml(file.name)}"...</h4><p>Extrayendo páginas, columnas, horarios y modalidades...</p>`;
+    dropzone.innerHTML = `<h4>⏳ Validando formato y leyendo materias de "${escapeHtml(file.name)}"...</h4><p>Verificando columnas oficiales, horarios, días y modalidades...</p>`;
 
     try {
       const newDs = await window.SchedulePdfParser.parsePdfFile(file, { periodo, programa });
@@ -1177,12 +1194,27 @@
       populateFilterDropdowns();
       renderAll();
       renderPdfModal();
+
+      const colsCount = newDs.formatValidation?.detectedColumns?.length || 11;
+      showPdfFormatValidationBanner(
+        true,
+        `Formato oficial válido — "${file.name}"`,
+        `Se verificaron correctamente <b>${colsCount} columnas</b> (Semestre, Asignatura, Nº Clase, días Lun–Dom y Modalidad) en <b>${newDs.pageCount} página(s)</b>: se cargaron <b>${newDs.audit.uniqueSubjectsByCategory} materias</b> (${newDs.audit.totalClasses} grupos disponibles).`
+      );
       showToast(
-        `PDF cargado y validado: ${newDs.audit.totalClasses} grupos en ${newDs.pageCount} páginas.`,
+        `Formato válido ✓ Se cargaron ${newDs.audit.uniqueSubjectsByCategory} materias (${newDs.audit.totalClasses} grupos).`,
         "success"
       );
     } catch (err) {
-      showToast(err.message || "Error al procesar el PDF", "error");
+      const msg = err.message || "El archivo no tiene un formato de horarios compatible.";
+      showPdfFormatValidationBanner(
+        false,
+        `El archivo "${file.name}" no tiene el formato esperado`,
+        escapeHtml(msg)
+      );
+      document.getElementById("pdfModal").classList.add("open");
+      renderPdfModal();
+      showToast(msg, "error");
     } finally {
       dropzone.innerHTML = origHtml;
       bindDropzoneInput();
@@ -1610,8 +1642,15 @@
       }
     });
 
+    // Re-ajustar alturas de bloques exactamente para impresión horizontal y restaurar al terminar
+    window.addEventListener("beforeprint", () => renderCalendar(analyzeActiveSchedule()));
+    window.addEventListener("afterprint", () => renderCalendar(analyzeActiveSchedule()));
+
     // Imprimir y Tema
-    document.getElementById("btnPrint").addEventListener("click", () => window.print());
+    document.getElementById("btnPrint").addEventListener("click", () => {
+      renderCalendar(analyzeActiveSchedule());
+      window.print();
+    });
     document.getElementById("btnThemeToggle").addEventListener("click", () => {
       state.theme = state.theme === "dark" ? "light" : "dark";
       applyTheme();
@@ -1655,7 +1694,7 @@
       state.hasUnsavedJsonChanges = false;
       updateUnsavedIndicator();
       showToast(
-        "Archivo JSON descargado con tu catálogo de materias y tus Planes A, B y C.",
+        "Sesión descargada: incluye tus materias disponibles y tus Planes A, B y C.",
         "success"
       );
     }
@@ -1769,7 +1808,7 @@
 
         throw new Error("Formato no reconocido");
       } catch (_err) {
-        showToast("El archivo JSON no tiene un formato de horario válido.", "error");
+        showToast("El archivo seleccionado no corresponde a una sesión guardada válida.", "error");
       }
     }
 

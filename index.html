@@ -39,22 +39,22 @@
       <button id="btnOpenAutoGen" class="btn btn-accent" type="button" title="Generar combinaciones automáticas sin cruces">
         ✨ Auto-Organizar
       </button>
-      <button id="btnOpenPdfModal" class="btn" type="button" title="Cargar nuevo PDF de materias para futuros semestres o auditar datos">
-        📄 Cargar PDF
+      <button id="btnOpenPdfModal" class="btn" type="button" title="Subir el archivo PDF con la oferta de materias y horarios disponibles">
+        📚 Cargar materias
       </button>
-      <label class="btn" style="cursor:pointer;" title="Importar tu archivo .json guardado (restaura catálogo de materias, Planes A/B/C y horas bloqueadas)">
-        📂 Cargar JSON
+      <label class="btn" style="cursor:pointer;" title="Restaurar tu sesión guardada (materias disponibles, Planes A/B/C y horas bloqueadas)">
+        📂 Cargar sesión
         <input id="inputTopImportJson" type="file" accept=".json,application/json" style="display:none;" />
       </label>
-      <button id="btnTopExportJson" class="btn btn-primary" type="button" title="Descargar todo en un archivo .json (catálogo de materias asignables + Planes A, B y C + horas bloqueadas)">
-        💾 Guardar JSON
-        <span id="unsavedDot" class="unsaved-dot" title="Tienes cambios sin descargar en archivo JSON"></span>
+      <button id="btnTopExportJson" class="btn btn-primary" type="button" title="Descargar un archivo con tu sesión actual (materias disponibles + Planes A, B y C + horas bloqueadas) para continuar después">
+        💾 Descargar sesión
+        <span id="unsavedDot" class="unsaved-dot" title="Tienes cambios sin descargar en tu archivo de sesión"></span>
       </button>
       <button id="btnCopyCodes" class="btn" type="button" title="Copiar códigos Nº Clase para inscripción">
         📋 Copiar Nº Clase
       </button>
-      <button id="btnPrint" class="btn" type="button" title="Imprimir o guardar horario en PDF">
-        🖨️
+      <button id="btnPrint" class="btn" type="button" title="Imprimir o guardar horario en PDF (formato horizontal)">
+        🖨️ Imprimir
       </button>
       <button id="btnThemeToggle" class="btn" type="button" title="Cambiar tema claro / oscuro">
         🌙
@@ -203,15 +203,15 @@
             </span>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button id="btnExportPlanJson" class="btn btn-sm btn-primary" type="button" title="Descarga tus materias disponibles + Planes A, B y C en un solo archivo .json">
-              💾 Descargar Todo (.json)
+            <button id="btnExportPlanJson" class="btn btn-sm btn-primary" type="button" title="Descarga tu sesión completa (materias disponibles + Planes A, B y C) para abrirla después">
+              💾 Descargar sesión
             </button>
-            <label class="btn btn-sm" style="cursor:pointer;" title="Restaura tus materias disponibles y Planes A, B y C desde tu archivo .json">
-              📂 Importar (.json)
+            <label class="btn btn-sm" style="cursor:pointer;" title="Restaura tus materias disponibles y Planes A, B y C desde tu archivo de sesión guardado">
+              📂 Cargar sesión
               <input id="inputImportJson" type="file" accept=".json,application/json" style="display:none;" />
             </label>
-            <button id="btnResetSession" class="btn btn-sm btn-danger-ghost" type="button" title="Limpia la sesión actual del navegador (útil en computadores compartidos tras descargar tu JSON)">
-              🧹 Cerrar / Limpiar Sesión
+            <button id="btnResetSession" class="btn btn-sm btn-danger-ghost" type="button" title="Limpia la sesión actual del navegador (útil en computadores compartidos tras descargar tu sesión)">
+              🧹 Limpiar sesión
             </button>
           </div>
         </div>
@@ -237,36 +237,37 @@
     </main>
   </div>
 
-  <!-- MODAL 1: CARGAR NUEVO PDF (FUTUROS SEMESTRES) Y AUDITORÍA DE DATOS -->
+  <!-- MODAL 1: CARGAR OFERTA DE MATERIAS Y VALIDACIÓN DE FORMATO -->
   <div id="pdfModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pdfModalTitle">
     <div class="modal-dialog">
       <div class="modal-header">
-        <h2 id="pdfModalTitle">📄 Cargar PDF de Horarios (Futuros Semestres) y Auditoría</h2>
+        <h2 id="pdfModalTitle">📚 Cargar Materias (Oferta de Horarios en PDF)</h2>
         <button class="modal-close" data-close="pdfModal" type="button">✕</button>
       </div>
       <div class="modal-body">
         <div class="form-grid">
           <div class="form-field">
-            <label for="inputPeriodoPdf">Nombre del Semestre / Periodo (opcional)</label>
-            <input id="inputPeriodoPdf" type="text" placeholder="Ej. 2027-2, 2028-1..." />
+            <label for="inputPeriodoPdf">Semestre / Periodo (opcional)</label>
+            <input id="inputPeriodoPdf" type="text" placeholder="Ej. 2027-1, 2027-2..." />
           </div>
           <div class="form-field">
-            <label for="inputProgramaPdf">Programa / Etiqueta (opcional)</label>
-            <input id="inputProgramaPdf" type="text" placeholder="Ej. Semestre actual, Carrera..." />
+            <label for="inputProgramaPdf">Carrera / Etiqueta (opcional)</label>
+            <input id="inputProgramaPdf" type="text" placeholder="Ej. Mi carrera, Semestre actual..." />
           </div>
         </div>
 
         <div id="pdfDropzone" class="dropzone">
-          <h4>Arrastra aquí el nuevo archivo PDF de horarios o haz clic para seleccionarlo</h4>
+          <h4>Arrastra aquí el archivo PDF de horarios disponibles o haz clic para seleccionarlo</h4>
           <p>
-            Compatible con el formato institucional (Semestre, Nombre Asignatura, Nº Clase, Lun..Dom, Equiv, Modalidad).
-            Extrae por coordenadas X/Y reales para evitar desplazamientos en celdas vacías.
+            El sistema verificará automáticamente que el PDF tenga el formato correcto (Semestre, Nombre Asignatura, Nº Clase, días Lun–Dom y Modalidad).
           </p>
           <input id="inputPdfFile" type="file" accept="application/pdf,.pdf" style="display:none;" />
         </div>
 
+        <div id="pdfFormatValidationBox" style="display:none;"></div>
+
         <div>
-          <h3 style="margin:0 0 8px;font-size:13.5px;">Semestres / PDFs Disponibles en este Navegador</h3>
+          <h3 style="margin:0 0 8px;font-size:13.5px;">Catálogos de Materias Cargados</h3>
           <div id="savedDatasetsList" class="dataset-list"></div>
         </div>
 
@@ -331,10 +332,10 @@
     </div>
   </div>
 
-  <!-- OVERLAY DRAG & DROP GLOBAL (.JSON o .PDF) -->
+  <!-- OVERLAY DRAG & DROP GLOBAL (SESIÓN GUARDADA O PDF DE MATERIAS) -->
   <div id="windowDropOverlay" class="window-drop-overlay">
     <div class="window-drop-card">
-      📂 Suelta tu archivo <b>.JSON</b> (para restaurar tus materias y Planes A/B/C) o un <b>.PDF</b> de horarios
+      📂 Suelta aquí tu archivo de <b>sesión guardada</b> para continuar con tus horarios, o un <b>PDF</b> para cargar materias
     </div>
   </div>
 

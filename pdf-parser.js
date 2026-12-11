@@ -648,6 +648,8 @@
     const pageNumbers = Array.from(byPage.keys()).sort((a, b) => a - b);
     const parsedRows = [];
     let lastColumns = null;
+    let pagesWithHeader = 0;
+    let detectedColumnNames = [];
 
     for (const pg of pageNumbers) {
       const pgItems = byPage.get(pg).slice().sort((a, b) => b.y - a.y || a.x - b.x);
@@ -677,6 +679,8 @@
         if (maybeCols) {
           activeCols = maybeCols;
           lastColumns = maybeCols;
+          pagesWithHeader++;
+          detectedColumnNames = maybeCols.map((c) => c.name);
           continue; // Es fila de encabezado
         }
         if (!activeCols) continue;
@@ -717,9 +721,15 @@
       }
     }
 
+    if (!lastColumns || pagesWithHeader === 0) {
+      throw new Error(
+        "Formato incompatible: este PDF no contiene las columnas oficiales de oferta de materias (Semestre, Nombre Asignatura, Nº Clase, días Lun–Dom y Modalidad)."
+      );
+    }
+
     if (parsedRows.length === 0) {
       throw new Error(
-        "No se detectaron filas con el formato esperado (Semestre, Nombre Asignatura, Nº Clase, Lun..Dom, Modalidad)."
+        "Se encontró el encabezado de columnas, pero no se detectaron materias con Nº Clase numérico válido en el documento."
       );
     }
 
@@ -861,18 +871,24 @@
     const cleanName = (meta.fileName || "Horario.pdf").replace(/\.pdf$/i, "");
     const label = meta.periodo
       ? `${meta.periodo} • ${cleanName}`
-      : `PDF Cargado • ${meta.fileName || "Horario.pdf"}`;
+      : `Materias Cargadas • ${meta.fileName || "Horario.pdf"}`;
 
     return {
       id: `custom-${Date.now()}`,
       label,
-      periodo: meta.periodo || "Personalizado",
+      periodo: meta.periodo || cleanName,
       programa: meta.programa || "Horario",
       sourceFile: meta.fileName || "Horario.pdf",
       pdfCreatedAt: new Date().toISOString().slice(0, 10),
       pageCount: meta.pageCount || pageNumbers.length,
       engineUsed: meta.engine || "coordinate-parser",
       isBuiltIn: false,
+      formatValidation: {
+        isValid: true,
+        pagesWithHeader,
+        totalPages: meta.pageCount || pageNumbers.length,
+        detectedColumns: detectedColumnNames
+      },
       audit: {
         totalClasses: classes.length,
         uniqueSubjectsByCategory,
@@ -883,7 +899,18 @@
     };
   }
 
+  function hasValidPdfSignature(arrayBuffer) {
+    if (!arrayBuffer || arrayBuffer.byteLength < 8) return false;
+    const head = new Uint8Array(arrayBuffer, 0, Math.min(1024, arrayBuffer.byteLength));
+    const str = bytesToLatin1(head);
+    return str.includes("%PDF-");
+  }
+
   async function parsePdfArrayBuffer(arrayBuffer, options = {}) {
+    if (!hasValidPdfSignature(arrayBuffer)) {
+      throw new Error("El archivo seleccionado no es un documento PDF válido.");
+    }
+
     let extracted = null;
     let pdfJsError = null;
 
@@ -901,8 +928,14 @@
         extracted = await extractItemsWithNativeParser(arrayBuffer);
       } catch (nativeErr) {
         const detail = pdfJsError ? ` (PDF.js: ${pdfJsError.message}; Nativo: ${nativeErr.message})` : ` (${nativeErr.message})`;
-        throw new Error("No fue posible leer el archivo PDF" + detail);
+        throw new Error("No fue posible leer el documento PDF" + detail);
       }
+    }
+
+    if (!extracted || !extracted.items || extracted.items.length === 0) {
+      throw new Error(
+        "Este PDF no contiene texto seleccionable (parece ser una imagen escaneada). Sube el PDF original generado por el sistema académico."
+      );
     }
 
     return buildDatasetFromPositionedItems(extracted.items, {
