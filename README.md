@@ -7,7 +7,7 @@ Aplicación web 100% estática (sin servidor, sin cuentas) para organizar horari
 - Validación de cruces de día/hora, materias duplicadas, modalidad (Presencial, Virtual, Mixta, Mediada, Modular) y traslados sin margen.
 - Previsualización al pasar el mouse, cambio de grupo en 1 clic y horas personales bloqueadas.
 - ✨ Auto-Organizador: genera combinaciones sin cruces según tus preferencias.
-- Planes A, B y C, e impresión automática en hoja horizontal.
+- Planes A, B y C, y **`📄 Descargar PDF`**: generación automática de PDF horizontal con el calendario semanal, códigos `Nº Clase` y validaciones.
 - 📚 **Cargar materias**: sube el PDF de horarios disponibles de cualquier carrera o futuro semestre con validación automática del formato oficial.
 
 ## Cómo guardar y retomar tu progreso

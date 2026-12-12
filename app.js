@@ -1642,14 +1642,29 @@
       }
     });
 
-    // Re-ajustar alturas de bloques exactamente para impresión horizontal y restaurar al terminar
+    // Re-ajustar alturas de bloques si el usuario usa Ctrl + P manualmente
     window.addEventListener("beforeprint", () => renderCalendar(analyzeActiveSchedule()));
     window.addEventListener("afterprint", () => renderCalendar(analyzeActiveSchedule()));
 
-    // Imprimir y Tema
-    document.getElementById("btnPrint").addEventListener("click", () => {
-      renderCalendar(analyzeActiveSchedule());
-      window.print();
+    // Descargar PDF automático (calendario horizontal + resumen de matrícula) y Tema
+    document.getElementById("btnDownloadPdf").addEventListener("click", () => {
+      const plan = getActivePlanObj();
+      const analysis = analyzeActiveSchedule();
+      if (analysis.enrolled.length === 0 && plan.blockedSlots.length === 0) {
+        showToast(`Agrega al menos una materia al Plan ${state.activePlan} antes de descargar el PDF.`, "error");
+        return;
+      }
+      try {
+        const res = window.SchedulePdfExporter.downloadSchedulePdf({
+          dataset: getActiveDataset(),
+          planKey: state.activePlan,
+          plan,
+          analysis
+        });
+        showToast(`PDF descargado: ${res.fileName} (calendario + resumen de matrícula).`, "success");
+      } catch (err) {
+        showToast(err?.message || "No se pudo generar el PDF.", "error");
+      }
     });
     document.getElementById("btnThemeToggle").addEventListener("click", () => {
       state.theme = state.theme === "dark" ? "light" : "dark";
